@@ -24,7 +24,14 @@ if (is_file($routeCache)) {
     }
 }
 
-return Application::configure(basePath: dirname(__DIR__))
+// One-click deploys (hPanel Git) can leave the project without its .env (it is never in
+// GitHub: it holds the database password). Then look for this app's .env where it may
+// still be: ../jadpro.env (a copy kept outside the project survives every deploy), a
+// backup next to it, or the previous install's folder. Only a JadPro .env is accepted.
+require_once __DIR__.'/../app/Support/EnvLocator.php'; // by path: works even with an outdated autoloader
+$envFile = \App\Support\EnvLocator::find(dirname(__DIR__));
+
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
@@ -63,3 +70,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
+
+if ($envFile !== null) {
+    $app->useEnvironmentPath(dirname($envFile));
+    $app->loadEnvironmentFrom(basename($envFile));
+}
+
+return $app;

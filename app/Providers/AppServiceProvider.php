@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Hostinger deploys with one click and no shell: apply new migrations on the
         // first web request after a deploy (see App\Support\AutoMigrate).
-        if (! $this->app->runningInConsole() && ! $this->app->runningUnitTests()) {
+        if (! $this->app->runningInConsole() && ! $this->app->runningUnitTests() && class_exists(AutoMigrate::class)) {
             AutoMigrate::runIfNeeded();
         }
     }
