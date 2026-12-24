@@ -17,6 +17,14 @@
             ],
         ],
         [
+            'label' => __('الموقع الإلكتروني'),
+            'items' => [
+                ['label' => __('طلبات التسجيل'), 'href' => '/website/registrations', 'icon' => 'user-round-plus', 'can' => 'manage-enrollments', 'badge' => 'site-new'],
+                ['label' => __('دورات الموقع'), 'href' => '/website/courses', 'icon' => 'globe', 'can' => 'manage-courses-groups-teachers'],
+                ['label' => __('إعدادات الموقع'), 'href' => '/website/settings', 'icon' => 'sliders-horizontal', 'can' => 'manage-settings'],
+            ],
+        ],
+        [
             'label' => __('المالية'),
             'items' => [
                 ['label' => __('أداءات الطلاب'), 'href' => '/payments', 'icon' => 'wallet', 'can' => 'manage-payments'],
@@ -85,6 +93,10 @@
                         <a href="{{ $item['href'] }}" class="nav-link {{ is_active_route($item['href']) ? 'active' : '' }}">
                             <x-icon :name="$item['icon']" class="w-[18px] h-[18px]" />
                             {{ $item['label'] }}
+                            {{-- rescue(): before `php artisan migrate` creates the table, show no count instead of failing every page --}}
+                            @if (($item['badge'] ?? null) === 'site-new' && ($siteNew = rescue(fn () => \App\Models\SiteRegistration::where('status', 'new')->count(), 0, false)))
+                                <span class="ms-auto rounded-full bg-red-500 text-white text-[11px] font-bold px-2 py-0.5 ltr-nums">{{ $siteNew }}</span>
+                            @endif
                         </a>
                     @endforeach
                 </div>

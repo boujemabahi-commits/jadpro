@@ -31,6 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // other session of that account, on every device.
         $middleware->authenticateSessions();
 
+        // The center's public sign-up form can be shown on the center's own domain, so it
+        // cannot carry this app's CSRF cookie; it is protected by a signed form instead
+        // (see PublicSiteController::register).
+        $middleware->validateCsrfTokens(except: ['site/*/register']);
+
         // Hostinger serves the site through its own proxy/CDN: trust the forwarded
         // headers so Laravel sees the real https scheme and the visitor's real IP
         // (the login rate-limit is per IP — behind a proxy every visitor shared one).

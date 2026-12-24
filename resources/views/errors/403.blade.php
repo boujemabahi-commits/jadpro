@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(auth()->check() ? 'layouts.app' : 'errors.guest')
 
 @section('title', __('غير مسموح'))
 
