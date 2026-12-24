@@ -21,3 +21,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/public/uploads
+/storage/framework/schema-version
+/storage/framework/schema-migrate.lock

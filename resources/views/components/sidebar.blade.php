@@ -11,8 +11,17 @@
                 ['label' => __('الدورات'), 'href' => '/courses', 'icon' => 'book-open', 'can' => 'manage-courses-groups-teachers'],
                 ['label' => __('المجموعات'), 'href' => '/groups', 'icon' => 'users-round', 'can' => 'manage-courses-groups-teachers'],
                 ['label' => __('التسجيلات'), 'href' => '/enrollments', 'icon' => 'clipboard-list', 'can' => 'manage-enrollments'],
+                ['label' => __('الباقات'), 'href' => '/packages', 'icon' => 'package', 'can' => 'manage-enrollments'],
                 ['label' => __('الحضور'), 'href' => '/attendance', 'icon' => 'calendar-check', 'can' => 'manage-attendance'],
                 ['label' => __('الجدول'), 'href' => '/schedule', 'icon' => 'calendar-days', 'can' => 'manage-schedule'],
+            ],
+        ],
+        [
+            'label' => __('الموقع الإلكتروني'),
+            'items' => [
+                ['label' => __('طلبات التسجيل'), 'href' => '/website/registrations', 'icon' => 'user-round-plus', 'can' => 'manage-enrollments', 'badge' => 'site-new'],
+                ['label' => __('دورات الموقع'), 'href' => '/website/courses', 'icon' => 'globe', 'can' => 'manage-courses-groups-teachers'],
+                ['label' => __('إعدادات الموقع'), 'href' => '/website/settings', 'icon' => 'sliders-horizontal', 'can' => 'manage-settings'],
             ],
         ],
         [
@@ -84,6 +93,10 @@
                         <a href="{{ $item['href'] }}" class="nav-link {{ is_active_route($item['href']) ? 'active' : '' }}">
                             <x-icon :name="$item['icon']" class="w-[18px] h-[18px]" />
                             {{ $item['label'] }}
+                            {{-- rescue(): before `php artisan migrate` creates the table, show no count instead of failing every page --}}
+                            @if (($item['badge'] ?? null) === 'site-new' && ($siteNew = rescue(fn () => \App\Models\SiteRegistration::where('status', 'new')->count(), 0, false)))
+                                <span class="ms-auto rounded-full bg-red-500 text-white text-[11px] font-bold px-2 py-0.5 ltr-nums">{{ $siteNew }}</span>
+                            @endif
                         </a>
                     @endforeach
                 </div>

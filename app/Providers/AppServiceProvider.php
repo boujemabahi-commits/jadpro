@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureTenantUser;
+use App\Support\AutoMigrate;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Spatie\Permission\Middleware\PermissionMiddleware;
@@ -34,5 +35,11 @@ class AppServiceProvider extends ServiceProvider
             RoleMiddleware::class,
             RoleOrPermissionMiddleware::class,
         ]);
+
+        // Hostinger deploys with one click and no shell: apply new migrations on the
+        // first web request after a deploy (see App\Support\AutoMigrate).
+        if (! $this->app->runningInConsole() && ! $this->app->runningUnitTests() && class_exists(AutoMigrate::class)) {
+            AutoMigrate::runIfNeeded();
+        }
     }
 }

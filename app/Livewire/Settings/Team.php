@@ -33,7 +33,7 @@ class Team extends Component
             'name' => ['required', 'string', 'min:2', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
             // Required when creating; optional (leave blank to keep) when editing.
-            'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8'],
+            'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8', 'max:255'],
             'role_id' => ['required', Rule::in($this->assignableRoles()->pluck('id')->all())],
         ];
     }
@@ -113,6 +113,8 @@ class Team extends Component
     public function save(): void
     {
         $this->authorizeManage();
+        $this->name = trim($this->name);
+        $this->email = mb_strtolower(trim($this->email));
         $data = $this->validate();
         $role = Role::findOrFail((int) $data['role_id']);
 

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\StudentController;
@@ -12,12 +13,16 @@ use App\Livewire\Enrollments\Index as EnrollmentsIndex;
 use App\Livewire\Expenses\Index as ExpensesIndex;
 use App\Livewire\Groups\Index as GroupsIndex;
 use App\Livewire\Notifications\Index as NotificationsIndex;
+use App\Livewire\Packages\Index as PackagesIndex;
 use App\Livewire\Payments\Index as PaymentsIndex;
 use App\Livewire\Public\CenterSignup;
 use App\Livewire\Salaries\Index as SalariesIndex;
 use App\Livewire\Schedule\Index as ScheduleIndex;
 use App\Livewire\Students\Index as StudentsIndex;
 use App\Livewire\Teachers\Index as TeachersIndex;
+use App\Livewire\Website\Courses as WebsiteCourses;
+use App\Livewire\Website\Registrations as WebsiteRegistrations;
+use App\Livewire\Website\Settings as WebsiteSettings;
 use App\Support\Locales;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -35,11 +40,22 @@ Route::get('/lang/{locale}', function (string $locale) {
         Auth::user()->forceFill(['locale' => $locale])->save();
     }
 
-    return redirect()->back();
+    // Back to the page the visitor came from, but only on this site: the Referer
+    // header is client-controlled and must not turn this into an open redirect.
+    $previous = url()->previous();
+    $sameSite = parse_url($previous, PHP_URL_HOST) === request()->getHost();
+
+    return redirect($sameSite ? $previous : '/');
 })->name('lang.switch');
 
 // Public: a prospective center asks to join. Creates a request only (see Phase 10).
 Route::get('/register-center', CenterSignup::class)->middleware('guest')->name('register-center');
+
+// Public: a center's own website (courses + sign-up form), managed in «الموقع الإلكتروني».
+// /site/auto is for an outside site that shows this page under its own address.
+Route::get('/site/auto', [PublicSiteController::class, 'auto'])->name('site.auto');
+Route::get('/site/{slug}', [PublicSiteController::class, 'show'])->name('site.show');
+Route::post('/site/{slug}/register', [PublicSiteController::class, 'register'])->middleware('throttle:20,1')->name('site.register');
 
 // Platform back office (the SaaS operator). Separate from the tenant app below.
 Route::middleware(['auth', 'platform-admin'])->prefix('admin')->group(function () {
@@ -69,6 +85,7 @@ Route::middleware(['auth', 'tenant-user'])->group(function () {
     });
 
     Route::get('/enrollments', EnrollmentsIndex::class)->middleware('permission:manage-enrollments')->name('enrollments.index');
+    Route::get('/packages', PackagesIndex::class)->middleware('permission:manage-enrollments')->name('packages.index');
     Route::get('/attendance', AttendanceIndex::class)->middleware('permission:manage-attendance')->name('attendance.index');
     Route::get('/schedule', ScheduleIndex::class)->middleware('permission:manage-schedule')->name('schedule.index');
 
@@ -76,6 +93,11 @@ Route::middleware(['auth', 'tenant-user'])->group(function () {
         Route::get('/payments', PaymentsIndex::class)->name('payments.index');
         Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
     });
+
+    // الموقع الإلكتروني: sign-up requests from the center's site, its courses, its settings.
+    Route::get('/website/registrations', WebsiteRegistrations::class)->middleware('permission:manage-enrollments')->name('website.registrations');
+    Route::get('/website/courses', WebsiteCourses::class)->middleware('permission:manage-courses-groups-teachers')->name('website.courses');
+    Route::get('/website/settings', WebsiteSettings::class)->middleware('permission:manage-settings')->name('website.settings');
 
     Route::get('/expenses', ExpensesIndex::class)->middleware('permission:manage-expenses')->name('expenses.index');
     Route::get('/salaries', SalariesIndex::class)->middleware('permission:manage-salaries')->name('salaries.index');
