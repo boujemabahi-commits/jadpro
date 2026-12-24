@@ -13,6 +13,17 @@ use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 
+// One-click deploys (Hostinger Git «Deploy») cannot run `php artisan optimize:clear`:
+// if the route files are newer than a cached route list, drop the stale cache so
+// new pages are found instead of answering 404.
+$routeCache = __DIR__.'/cache/routes-v7.php';
+if (is_file($routeCache)) {
+    $routeFiles = glob(dirname(__DIR__).'/routes/*.php') ?: [];
+    if ($routeFiles && max(array_map('filemtime', $routeFiles)) > filemtime($routeCache)) {
+        @unlink($routeCache);
+    }
+}
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
